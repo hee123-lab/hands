@@ -1,0 +1,2836 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>G-CODE 좌표 마스터 | 절대좌표(G90) · 상대좌표(G91) 학습 게임</title>
+  <style>
+    :root {
+      --bg-app: #0f172a;
+      --bg-panel: #1e293b;
+      --bg-card: #273449;
+      --bg-terminal: #090e1a;
+      --border: #334155;
+      --text-main: #f8fafc;
+      --text-sub: #94a3b8;
+      --text-muted: #64748b;
+
+      --g90: #38bdf8;
+      --g90-bg: rgba(56, 189, 248, 0.14);
+      --g90-border: rgba(56, 189, 248, 0.45);
+
+      --g91: #fb923c;
+      --g91-bg: rgba(251, 146, 60, 0.14);
+      --g91-border: rgba(251, 146, 60, 0.45);
+
+      --success: #22c55e;
+      --success-bg: rgba(34, 197, 94, 0.14);
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --warn: #eab308;
+      --accent: #6366f1;
+
+      --font-sans: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'D2Coding', 'JetBrains Mono', 'Consolas', 'Courier New', monospace;
+      --radius: 14px;
+      --radius-sm: 9px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: radial-gradient(circle at top right, #1e293b 0%, #0f172a 60%);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    /* Header */
+    .app-header {
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      padding: 12px 20px;
+    }
+
+    .header-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--g90), var(--accent));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 16px;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-title h1 {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--g90-bg);
+      color: var(--g90);
+      border: 1px solid var(--g90-border);
+    }
+
+    .brand-title p {
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: var(--bg-panel);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+      font-family: inherit;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-card);
+      border-color: #475569;
+    }
+
+    .icon-btn.active {
+      border-color: var(--g90);
+      color: var(--g90);
+      background: var(--g90-bg);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 16px 20px 36px;
+    }
+
+    /* Mode Tabs & Settings Bar */
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .mode-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: var(--bg-panel);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .mode-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .mode-tab:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .mode-tab.active {
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(79, 70, 229, 0.35);
+    }
+
+    .mode-tab[data-mode="g90"].active {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      box-shadow: 0 2px 10px rgba(14, 165, 233, 0.35);
+    }
+
+    .mode-tab[data-mode="g91"].active {
+      background: linear-gradient(135deg, #ea580c, #f97316);
+      box-shadow: 0 2px 10px rgba(249, 115, 22, 0.35);
+    }
+
+    .difficulty-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-panel);
+      padding: 5px 8px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .diff-label {
+      font-size: 12px;
+      color: var(--text-sub);
+      font-weight: 600;
+      padding: 0 4px;
+    }
+
+    .diff-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-sub);
+      padding: 6px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+
+    .diff-btn:hover {
+      color: var(--text-main);
+    }
+
+    .diff-btn.active {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border-color: #64748b;
+    }
+
+    /* Main 2-column Layout */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(340px, 1.25fr) minmax(320px, 0.95fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Card Base */
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Canvas Panel */
+    .canvas-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.45);
+    }
+
+    .canvas-title {
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text-sub);
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      padding: 14px;
+      background: #0b1220;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #cncCanvas {
+      width: 100%;
+      max-width: 620px;
+      aspect-ratio: 1 / 1;
+      display: block;
+      border-radius: 10px;
+      cursor: crosshair;
+      touch-action: none;
+      background: #0d1628;
+      border: 1px solid #23334f;
+    }
+
+    .canvas-footer {
+      width: 100%;
+      max-width: 620px;
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .coord-pill {
+      font-family: var(--font-mono);
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 8px;
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .coord-pill span.x-val { color: #38bdf8; }
+    .coord-pill span.y-val { color: #4ade80; }
+
+    /* Right Panel Stack */
+    .right-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* HUD Stats */
+    .hud-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      padding: 12px;
+      background: rgba(15, 23, 42, 0.5);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hud-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+
+    .hud-label {
+      font-size: 11px;
+      color: var(--text-sub);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .hud-val {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .hud-val.combo { color: #fbbf24; }
+    .hud-val.score { color: #38bdf8; }
+    .hud-val.acc { color: #4ade80; }
+
+    /* Mission Body */
+    .mission-body {
+      padding: 16px;
+    }
+
+    .gmode-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 11px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      gap: 10px;
+    }
+
+    .gmode-banner.is-g90 {
+      background: var(--g90-bg);
+      border-color: var(--g90-border);
+    }
+
+    .gmode-banner.is-g91 {
+      background: var(--g91-bg);
+      border-color: var(--g91-border);
+    }
+
+    .gmode-code {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+    }
+
+    .is-g90 .gmode-code { color: var(--g90); }
+    .is-g91 .gmode-code { color: var(--g91); }
+
+    .gmode-desc {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .gmode-sub {
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .mission-prompt {
+      font-size: 14px;
+      color: #e2e8f0;
+      margin-bottom: 12px;
+      line-height: 1.55;
+    }
+
+    .mission-prompt strong {
+      color: #fff;
+    }
+
+    /* Info Chips */
+    .pos-info-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .pos-chip {
+      background: var(--bg-terminal);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 12px;
+    }
+
+    .pos-chip-label {
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-bottom: 2px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .pos-chip-val {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    /* CNC Code Input Block */
+    .cnc-input-box {
+      background: var(--bg-terminal);
+      border: 1.5px solid #334155;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .cnc-block-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+    }
+
+    .code-token {
+      font-size: 17px;
+      font-weight: 800;
+      padding: 6px 9px;
+      border-radius: 7px;
+      background: #172033;
+      border: 1px solid #2d3c56;
+    }
+
+    .code-token.tok-g90 { color: var(--g90); border-color: var(--g90-border); }
+    .code-token.tok-g91 { color: var(--g91); border-color: var(--g91-border); }
+    .code-token.tok-g01 { color: #cbd5e1; }
+
+    .axis-input-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #172033;
+      border: 1.5px solid #475569;
+      border-radius: 8px;
+      padding: 4px 6px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .axis-input-group:focus-within {
+      border-color: var(--g90);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+    }
+
+    .axis-label {
+      font-size: 17px;
+      font-weight: 900;
+      padding-left: 4px;
+    }
+
+    .axis-label.x { color: #38bdf8; }
+    .axis-label.y { color: #4ade80; }
+
+    .sign-toggle {
+      background: #273449;
+      color: #e2e8f0;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      width: 28px;
+      height: 32px;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sign-toggle:hover {
+      background: #334155;
+    }
+
+    .coord-input {
+      width: 68px;
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 800;
+      text-align: center;
+      outline: none;
+    }
+
+    .coord-input::placeholder {
+      color: #475569;
+    }
+
+    /* Click-Target Display Box */
+    .target-code-display {
+      background: var(--bg-terminal);
+      border: 1.5px solid #334155;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .target-code-display .nc-line {
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+
+    .target-code-display .nc-help {
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    /* Buttons */
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      flex: 1;
+      min-width: 140px;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.1s ease, filter 0.15s ease;
+      box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35);
+    }
+
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-primary:active { transform: scale(0.98); }
+
+    .btn-success {
+      flex: 1;
+      background: linear-gradient(135deg, #16a34a, #22c55e);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      box-shadow: 0 4px 14px rgba(34, 197, 94, 0.3);
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid #475569;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      background: #334155;
+    }
+
+    /* Feedback Box */
+    .feedback-box {
+      margin-top: 12px;
+      border-radius: 11px;
+      padding: 13px 14px;
+      border: 1px solid var(--border);
+      display: none;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .feedback-box.show { display: block; }
+    .feedback-box.correct {
+      background: var(--success-bg);
+      border-color: rgba(34, 197, 94, 0.45);
+    }
+    .feedback-box.wrong {
+      background: var(--danger-bg);
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+
+    .feedback-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .feedback-box.correct .feedback-title { color: #4ade80; }
+    .feedback-box.wrong .feedback-title { color: #f87171; }
+
+    .feedback-msg {
+      font-size: 13px;
+      color: #e2e8f0;
+      line-height: 1.55;
+    }
+
+    .feedback-formula {
+      margin-top: 8px;
+      background: rgba(9, 14, 26, 0.65);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: #cbd5e1;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    /* Sandbox Special Panel */
+    .sandbox-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    @media (max-width: 520px) {
+      .sandbox-compare {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .compare-card {
+      border-radius: 11px;
+      padding: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .compare-card.c-g90 {
+      background: var(--g90-bg);
+      border-color: var(--g90-border);
+    }
+
+    .compare-card.c-g91 {
+      background: var(--g91-bg);
+      border-color: var(--g91-border);
+    }
+
+    .compare-card h4 {
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .compare-card.c-g90 h4 { color: var(--g90); }
+    .compare-card.c-g91 h4 { color: var(--g91); }
+
+    .compare-code {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 800;
+      background: rgba(9, 14, 26, 0.7);
+      padding: 7px 9px;
+      border-radius: 7px;
+      margin-bottom: 6px;
+      color: #fff;
+    }
+
+    .compare-math {
+      font-size: 12px;
+      color: #cbd5e1;
+      font-family: var(--font-mono);
+      line-height: 1.5;
+    }
+
+    /* NC Program Terminal */
+    .terminal-header {
+      padding: 10px 14px;
+      background: rgba(15, 23, 42, 0.6);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .terminal-body {
+      background: var(--bg-terminal);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      padding: 12px 14px;
+      max-height: 185px;
+      overflow-y: auto;
+      line-height: 1.65;
+      color: #94a3b8;
+    }
+
+    .nc-row {
+      display: flex;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .nc-row.latest {
+      color: #f8fafc;
+      background: rgba(56, 189, 248, 0.12);
+      border-radius: 4px;
+      padding: 0 4px;
+    }
+
+    .nc-num { color: #64748b; }
+    .nc-g90 { color: var(--g90); font-weight: 700; }
+    .nc-g91 { color: var(--g91); font-weight: 700; }
+    .nc-comment { color: #475569; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--bg-panel);
+      border: 1px solid #475569;
+      border-radius: 18px;
+      max-width: 620px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      animation: popIn 0.2s ease;
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-header h2 {
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .modal-close {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 18px 20px 22px;
+    }
+
+    .guide-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 16px;
+      font-size: 13px;
+    }
+
+    .guide-table th, .guide-table td {
+      border: 1px solid var(--border);
+      padding: 10px;
+      text-align: left;
+    }
+
+    .guide-table th {
+      background: var(--bg-card);
+      font-weight: 800;
+    }
+
+    .compass-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      max-width: 260px;
+      margin: 12px auto;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .compass-cell {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 4px;
+    }
+
+    .compass-center {
+      background: var(--bg-terminal);
+      color: var(--text-sub);
+    }
+
+    /* Result Modal Styles */
+    .rank-circle {
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      margin: 0 auto 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 42px;
+      font-weight: 900;
+      border: 4px solid;
+    }
+
+    .rank-S { background: rgba(250, 204, 21, 0.16); color: #facc15; border-color: #facc15; }
+    .rank-A { background: rgba(56, 189, 248, 0.16); color: #38bdf8; border-color: #38bdf8; }
+    .rank-B { background: rgba(74, 222, 128, 0.16); color: #4ade80; border-color: #4ade80; }
+    .rank-C { background: rgba(251, 146, 60, 0.16); color: #fb923c; border-color: #fb923c; }
+
+    .result-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 16px 0;
+    }
+
+    .mastery-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+
+    .bar-row label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .bar-track {
+      height: 10px;
+      background: var(--bg-terminal);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.5s ease;
+    }
+
+    .mistake-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .mistake-item {
+      background: var(--bg-terminal);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--danger);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+    }
+
+    .mistake-item code {
+      font-family: var(--font-mono);
+      background: #1e293b;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .hidden { display: none !important; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">G90</div>
+        <div class="brand-title">
+          <h1>G-CODE 좌표 마스터 <span class="brand-badge">CNC / MCT</span></h1>
+          <p>절대좌표(G90)와 상대좌표(G91)를 게임으로 완벽 정복!</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="btnGuide">📘 핵심 공식</button>
+        <button class="icon-btn active" id="btnSound">🔊 효과음 ON</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Controls & Mode Navigation -->
+    <div class="controls-bar">
+      <div class="mode-tabs" role="tablist">
+        <button class="mode-tab active" data-mode="sandbox">🧪 개념 탐구</button>
+        <button class="mode-tab" data-mode="g90">🎯 G90 절대좌표</button>
+        <button class="mode-tab" data-mode="g91">🧭 G91 상대좌표</button>
+        <button class="mode-tab" data-mode="mixed">⚡ G90/G91 혼합 실전</button>
+        <button class="mode-tab" data-mode="click">📍 코드 보고 위치 찾기</button>
+      </div>
+
+      <div class="difficulty-group" aria-label="좌표계 난이도">
+        <span class="diff-label">공작물 원점:</span>
+        <button class="diff-btn active" data-diff="easy" title="1사분면 (0~80, 눈금 10)">초급 (1사분면)</button>
+        <button class="diff-btn" data-diff="medium" title="4사분면 (-40~40, 눈금 10)">중급 (4사분면)</button>
+        <button class="diff-btn" data-diff="hard" title="4사분면 (-40~40, 눈금 5)">고급 (5mm 정밀)</button>
+      </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Left: Blueprint Canvas -->
+      <section class="panel">
+        <div class="canvas-header">
+          <div class="canvas-title">
+            <span>📐 CNC 공작물 도면 (X-Y 평면)</span>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><span class="dot" style="background:#f8fafc;border:1.5px solid #38bdf8;"></span>원점(0,0)</span>
+            <span class="legend-item"><span class="dot" style="background:#facc15;"></span>현재 공구</span>
+            <span class="legend-item"><span class="dot" style="background:#f43f5e;"></span>목표점</span>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="cncCanvas" width="620" height="620"></canvas>
+          <div class="canvas-footer">
+            <div class="coord-pill">
+              현재 공구: <span class="x-val" id="footerCurX">X 0</span> , <span class="y-val" id="footerCurY">Y 0</span>
+            </div>
+            <div id="canvasTip" style="font-size:12px; color:#94a3b8;">
+              도면의 격자점을 클릭하면 공구가 이동하며 G90·G91을 비교해줘요!
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Controller & NC Program -->
+      <section class="right-stack">
+        <!-- Game / Sandbox Controller Panel -->
+        <div class="panel">
+          <!-- Game HUD (hidden in sandbox) -->
+          <div class="hud-grid hidden" id="gameHud">
+            <div class="hud-box">
+              <div class="hud-label">진행도</div>
+              <div class="hud-val" id="hudProgress">1 / 10</div>
+            </div>
+            <div class="hud-box">
+              <div class="hud-label">점수</div>
+              <div class="hud-val score" id="hudScore">0</div>
+            </div>
+            <div class="hud-box">
+              <div class="hud-label">연속 콤보</div>
+              <div class="hud-val combo" id="hudCombo">0</div>
+            </div>
+            <div class="hud-box">
+              <div class="hud-label">정답률</div>
+              <div class="hud-val acc" id="hudAcc">100%</div>
+            </div>
+          </div>
+
+          <!-- SANDBOX VIEW -->
+          <div class="mission-body" id="sandboxView">
+            <div class="gmode-banner is-g90" style="background: linear-gradient(135deg, rgba(56,189,248,0.14), rgba(251,146,60,0.14)); border-color: #475569;">
+              <div>
+                <div class="gmode-desc" style="font-size:15px;">🧪 G90 vs G91 실시간 비교 실험실</div>
+                <div class="gmode-sub">도면 위의 아무 교차점이나 클릭해 보세요! 같은 점이라도 지령 방식이 달라집니다.</div>
+              </div>
+            </div>
+
+            <div class="pos-info-row">
+              <div class="pos-chip">
+                <div class="pos-chip-label">🟡 출발 위치 (이전 공구)</div>
+                <div class="pos-chip-val" id="sbPrevPos">X 0, Y 0</div>
+              </div>
+              <div class="pos-chip">
+                <div class="pos-chip-label">🎯 도착 위치 (클릭한 점)</div>
+                <div class="pos-chip-val" id="sbCurrPos">X 0, Y 0</div>
+              </div>
+            </div>
+
+            <div class="sandbox-compare">
+              <div class="compare-card c-g90">
+                <h4>🔵 G90 절대좌표 (원점 기준)</h4>
+                <div class="compare-code" id="sbG90Code">G90 G01 X0. Y0.;</div>
+                <div class="compare-math" id="sbG90Math">원점 (0, 0)에서<br>X=0, Y=0 위치</div>
+              </div>
+              <div class="compare-card c-g91">
+                <h4>🟠 G91 상대좌표 (현재 위치 기준)</h4>
+                <div class="compare-code" id="sbG91Code">G91 G01 X0. Y0.;</div>
+                <div class="compare-math" id="sbG91Math">ΔX = 0 - 0 = 0<br>ΔY = 0 - 0 = 0</div>
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button class="btn-secondary" id="btnSbReset" style="flex:1;">↺ 원점(0,0)으로 복귀</button>
+              <button class="btn-primary" id="btnSbDemo" style="flex:1.2;">▶ 예시 경로 자동 시연</button>
+            </div>
+          </div>
+
+          <!-- GAME VIEW (G90 / G91 / MIXED / CLICK) -->
+          <div class="mission-body hidden" id="gameView">
+            <div class="gmode-banner is-g90" id="gmodeBanner">
+              <div>
+                <div class="gmode-desc" id="gmodeTitle">절대좌표 지령 모드</div>
+                <div class="gmode-sub" id="gmodeSub">항상 공작물 원점 (0, 0)을 기준으로 좌표를 입력합니다.</div>
+              </div>
+              <div class="gmode-code" id="gmodeBadge">G90</div>
+            </div>
+
+            <p class="mission-prompt" id="missionPrompt">
+              현재 공구 위치에서 <strong>목표점(★)</strong>까지 이동하는 좌표를 입력하세요.
+            </p>
+
+            <div class="pos-info-row">
+              <div class="pos-chip">
+                <div class="pos-chip-label">🟡 현재 공구 위치</div>
+                <div class="pos-chip-val" id="gameCurPos">X 0, Y 0</div>
+              </div>
+              <div class="pos-chip" id="targetChip">
+                <div class="pos-chip-label">🔴 목표 지점 (도면 확인)</div>
+                <div class="pos-chip-val" id="gameTargetLabel">도면의 ★ 위치</div>
+              </div>
+            </div>
+
+            <!-- Input Mode Controller -->
+            <div id="inputControls">
+              <div class="cnc-input-box">
+                <div class="cnc-block-row">
+                  <span class="code-token tok-g90" id="tokGMode">G90</span>
+                  <span class="code-token tok-g01">G01</span>
+
+                  <div class="axis-input-group">
+                    <span class="axis-label x">X</span>
+                    <button type="button" class="sign-toggle" data-axis="x" title="부호 반전 (+/-)">±</button>
+                    <input type="text" inputmode="decimal" class="coord-input" id="inputX" placeholder="0" autocomplete="off" />
+                  </div>
+
+                  <div class="axis-input-group">
+                    <span class="axis-label y">Y</span>
+                    <button type="button" class="sign-toggle" data-axis="y" title="부호 반전 (+/-)">±</button>
+                    <input type="text" inputmode="decimal" class="coord-input" id="inputY" placeholder="0" autocomplete="off" />
+                  </div>
+
+                  <span style="font-size:18px; color:#64748b; font-weight:800;">;</span>
+                </div>
+              </div>
+
+              <div class="btn-row">
+                <button class="btn-secondary" id="btnHint">💡 보조선 힌트</button>
+                <button class="btn-primary" id="btnSubmit">▶ 가공 실행 (Enter)</button>
+                <button class="btn-success hidden" id="btnNext">다음 미션 → (Enter)</button>
+              </div>
+            </div>
+
+            <!-- Click-Target Mode Controller -->
+            <div id="clickControls" class="hidden">
+              <div class="target-code-display">
+                <div class="nc-line" id="clickNcLine">
+                  <span class="nc-g91">G91</span> G01 <span style="color:#38bdf8;">X-20.</span> <span style="color:#4ade80;">Y30.</span>;
+                </div>
+                <div class="nc-help">위 지령대로 이동했을 때 공구가 도착할 <strong>도면의 교차점</strong>을 클릭하세요!</div>
+              </div>
+              <div class="btn-row">
+                <button class="btn-secondary" id="btnClickHint">💡 이동 방향 힌트</button>
+                <button class="btn-success hidden" id="btnClickNext">다음 미션 → (Enter)</button>
+              </div>
+            </div>
+
+            <!-- Feedback & Diagnosis -->
+            <div class="feedback-box" id="feedbackBox">
+              <div class="feedback-title" id="feedbackTitle">정답입니다!</div>
+              <div class="feedback-msg" id="feedbackMsg"></div>
+              <div class="feedback-formula" id="feedbackFormula"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live NC Program Terminal -->
+        <div class="panel">
+          <div class="terminal-header">
+            <span>💻 실시간 NC 가공 프로그램</span>
+            <button class="diff-btn" id="btnClearLog" style="font-size:11px; padding:3px 8px; border:1px solid #334155;">초기화</button>
+          </div>
+          <div class="terminal-body" id="ncTerminal"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Concept Guide Modal -->
+  <div class="modal-backdrop" id="guideModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>📘 G90 절대좌표 vs G91 상대좌표 핵심 정리</h2>
+        <button class="modal-close" data-close="guideModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:13.5px; color:#cbd5e1; margin-bottom:10px;">
+          CNC 공작기계(머시닝센터)에서 공구를 원하는 위치로 보낼 때, <strong>어디를 기준(0점)으로 삼느냐</strong>에 따라 G90과 G91으로 나뉩니다.
+        </p>
+
+        <table class="guide-table">
+          <thead>
+            <tr>
+              <th>구분</th>
+              <th style="color:var(--g90);">G90 (절대좌표)</th>
+              <th style="color:var(--g91);">G91 (상대·증분좌표)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>기준점</strong></td>
+              <td>항상 <strong>공작물 원점 (0, 0)</strong></td>
+              <td>항상 <strong>현재 공구가 있는 위치</strong></td>
+            </tr>
+            <tr>
+              <td><strong>계산법</strong></td>
+              <td>도면에 표시된 목표 좌표를 그대로 입력<br><code>X = 목표X, Y = 목표Y</code></td>
+              <td>목표 위치에서 현재 위치를 뺌 (이동량)<br><code>X = 목표X - 현재X</code><br><code>Y = 목표Y - 현재Y</code></td>
+            </tr>
+            <tr>
+              <td><strong>예시</strong><br>A(10, 20) → B(40, 10)</td>
+              <td><code>G90 G01 X40. Y10.;</code></td>
+              <td><code>G91 G01 X30. Y-10.;</code><br><span style="font-size:11.5px;color:#94a3b8;">(오른쪽 +30, 아래 -10)</span></td>
+            </tr>
+            <tr>
+              <td><strong>이동이 없는 축</strong></td>
+              <td>현재 좌표값을 그대로 유지</td>
+              <td>이동량이 <strong>0</strong> (예: <code>X0</code>)</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3 style="font-size:14px; font-weight:800; margin-bottom:6px;">🧭 상대좌표(G91) 방향 부호 암기법</h3>
+        <div class="compass-grid">
+          <div></div>
+          <div class="compass-cell" style="color:#4ade80;">위쪽 (+Y)</div>
+          <div></div>
+          <div class="compass-cell" style="color:#f87171;">왼쪽 (-X)</div>
+          <div class="compass-cell compass-center">현재 공구</div>
+          <div class="compass-cell" style="color:#38bdf8;">오른쪽 (+X)</div>
+          <div></div>
+          <div class="compass-cell" style="color:#fb923c;">아래쪽 (-Y)</div>
+          <div></div>
+        </div>
+
+        <button class="btn-primary" style="width:100%; margin-top:12px;" data-close="guideModal">이해했어요! 바로 실습하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Round Complete Result Modal -->
+  <div class="modal-backdrop" id="resultModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>🏆 미션 완료 리포트</h2>
+        <button class="modal-close" data-close="resultModal">&times;</button>
+      </div>
+      <div class="modal-body" style="text-align:center;">
+        <div class="rank-circle rank-S" id="resRank">S</div>
+        <h3 id="resHeadline" style="font-size:20px; font-weight:800; margin-bottom:4px;">완벽한 CNC 엔지니어!</h3>
+        <p id="resSub" style="font-size:13px; color:var(--text-sub);">절대좌표와 상대좌표 개념을 정확하게 이해하고 있어요.</p>
+
+        <div class="result-stats">
+          <div class="hud-box">
+            <div class="hud-label">최종 점수</div>
+            <div class="hud-val score" id="resScore">1000</div>
+          </div>
+          <div class="hud-box">
+            <div class="hud-label">정답률</div>
+            <div class="hud-val acc" id="resAcc">100%</div>
+          </div>
+          <div class="hud-box">
+            <div class="hud-label">최대 콤보</div>
+            <div class="hud-val combo" id="resCombo">10</div>
+          </div>
+        </div>
+
+        <div class="mastery-bars" style="text-align:left;">
+          <div class="bar-row" id="barG90Wrap">
+            <label><span style="color:var(--g90);">🔵 G90 절대좌표 숙련도</span><span id="barG90Text">100%</span></label>
+            <div class="bar-track"><div class="bar-fill" id="barG90Fill" style="width:100%; background:var(--g90);"></div></div>
+          </div>
+          <div class="bar-row" id="barG91Wrap">
+            <label><span style="color:var(--g91);">🟠 G91 상대좌표 숙련도</span><span id="barG91Text">100%</span></label>
+            <div class="bar-track"><div class="bar-fill" id="barG91Fill" style="width:100%; background:var(--g91);"></div></div>
+          </div>
+        </div>
+
+        <div id="mistakeSection" style="text-align:left; margin-bottom:16px;">
+          <h4 style="font-size:13.5px; font-weight:800; color:#f87171;">📝 오답 복습 노트</h4>
+          <div class="mistake-list" id="mistakeList"></div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn-secondary" id="btnRetry" style="flex:1;">↺ 같은 모드 다시 도전</button>
+          <button class="btn-primary" id="btnNextMode" style="flex:1.2;">⚡ 다음 단계로 이동</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================
+         1. Configuration & State
+      ========================================= */
+      const DIFFS = {
+        easy:   { min: 0,   max: 80, step: 10, label: '초급 (1사분면)' },
+        medium: { min: -40, max: 40, step: 10, label: '중급 (4사분면)' },
+        hard:   { min: -40, max: 40, step: 5,  label: '고급 (5mm 정밀)' }
+      };
+
+      const TOTAL_QUESTIONS = 10;
+
+      const state = {
+        mode: 'sandbox',       // sandbox | g90 | g91 | mixed | click
+        diff: 'easy',          // easy | medium | hard
+        soundOn: true,
+
+        // Tool coordinates (actual logical)
+        prevX: 0, prevY: 0,
+        curX: 0,  curY: 0,
+        // Animated tool rendering coords
+        animX: 0, animY: 0,
+        isAnimating: false,
+        spindleAngle: 0,
+
+        // Path history for workpiece drawing
+        pathHistory: [{ x: 0, y: 0, type: 'start' }],
+        ncLines: [],
+
+        // Game round state
+        qIndex: 0,
+        score: 0,
+        combo: 0,
+        maxCombo: 0,
+        correctCount: 0,
+        g90Total: 0, g90Correct: 0,
+        g91Total: 0, g91Correct: 0,
+        mistakes: [],
+
+        // Current question
+        qMode: 'G90',          // 'G90' or 'G91'
+        targetX: 20,
+        targetY: 30,
+        answered: false,
+        usedHint: false,
+        wrongGhost: null,      // { x, y } where student's wrong code went
+
+        // Hover / interaction
+        hoverGrid: null,       // { x, y }
+        particles: [],
+        demoTimer: null
+      };
+
+      /* =========================================
+         2. DOM References
+      ========================================= */
+      const canvas = document.getElementById('cncCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const els = {
+        modeTabs: document.querySelectorAll('.mode-tab'),
+        diffBtns: document.querySelectorAll('.diff-btn'),
+        btnGuide: document.getElementById('btnGuide'),
+        btnSound: document.getElementById('btnSound'),
+
+        footerCurX: document.getElementById('footerCurX'),
+        footerCurY: document.getElementById('footerCurY'),
+        canvasTip: document.getElementById('canvasTip'),
+
+        gameHud: document.getElementById('gameHud'),
+        hudProgress: document.getElementById('hudProgress'),
+        hudScore: document.getElementById('hudScore'),
+        hudCombo: document.getElementById('hudCombo'),
+        hudAcc: document.getElementById('hudAcc'),
+
+        sandboxView: document.getElementById('sandboxView'),
+        sbPrevPos: document.getElementById('sbPrevPos'),
+        sbCurrPos: document.getElementById('sbCurrPos'),
+        sbG90Code: document.getElementById('sbG90Code'),
+        sbG90Math: document.getElementById('sbG90Math'),
+        sbG91Code: document.getElementById('sbG91Code'),
+        sbG91Math: document.getElementById('sbG91Math'),
+        btnSbReset: document.getElementById('btnSbReset'),
+        btnSbDemo: document.getElementById('btnSbDemo'),
+
+        gameView: document.getElementById('gameView'),
+        gmodeBanner: document.getElementById('gmodeBanner'),
+        gmodeTitle: document.getElementById('gmodeTitle'),
+        gmodeSub: document.getElementById('gmodeSub'),
+        gmodeBadge: document.getElementById('gmodeBadge'),
+        missionPrompt: document.getElementById('missionPrompt'),
+        gameCurPos: document.getElementById('gameCurPos'),
+        targetChip: document.getElementById('targetChip'),
+        gameTargetLabel: document.getElementById('gameTargetLabel'),
+
+        inputControls: document.getElementById('inputControls'),
+        tokGMode: document.getElementById('tokGMode'),
+        inputX: document.getElementById('inputX'),
+        inputY: document.getElementById('inputY'),
+        btnHint: document.getElementById('btnHint'),
+        btnSubmit: document.getElementById('btnSubmit'),
+        btnNext: document.getElementById('btnNext'),
+
+        clickControls: document.getElementById('clickControls'),
+        clickNcLine: document.getElementById('clickNcLine'),
+        btnClickHint: document.getElementById('btnClickHint'),
+        btnClickNext: document.getElementById('btnClickNext'),
+
+        feedbackBox: document.getElementById('feedbackBox'),
+        feedbackTitle: document.getElementById('feedbackTitle'),
+        feedbackMsg: document.getElementById('feedbackMsg'),
+        feedbackFormula: document.getElementById('feedbackFormula'),
+
+        ncTerminal: document.getElementById('ncTerminal'),
+        btnClearLog: document.getElementById('btnClearLog'),
+
+        guideModal: document.getElementById('guideModal'),
+        resultModal: document.getElementById('resultModal'),
+        resRank: document.getElementById('resRank'),
+        resHeadline: document.getElementById('resHeadline'),
+        resSub: document.getElementById('resSub'),
+        resScore: document.getElementById('resScore'),
+        resAcc: document.getElementById('resAcc'),
+        resCombo: document.getElementById('resCombo'),
+        barG90Wrap: document.getElementById('barG90Wrap'),
+        barG90Text: document.getElementById('barG90Text'),
+        barG90Fill: document.getElementById('barG90Fill'),
+        barG91Wrap: document.getElementById('barG91Wrap'),
+        barG91Text: document.getElementById('barG91Text'),
+        barG91Fill: document.getElementById('barG91Fill'),
+        mistakeSection: document.getElementById('mistakeSection'),
+        mistakeList: document.getElementById('mistakeList'),
+        btnRetry: document.getElementById('btnRetry'),
+        btnNextMode: document.getElementById('btnNextMode')
+      };
+
+      /* =========================================
+         3. Web Audio API Sound Effects (Offline)
+      ========================================= */
+      let audioCtx = null;
+
+      function playTone(freqs, duration = 0.12, type = 'sine', gainVal = 0.1) {
+        if (!state.soundOn) return;
+        try {
+          if (!audioCtx) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AudioContext();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+
+          const now = audioCtx.currentTime;
+          freqs.forEach((f, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(f, now + idx * 0.08);
+            gain.gain.setValueAtTime(gainVal, now + idx * 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.08);
+            osc.stop(now + idx * 0.08 + duration);
+          });
+        } catch (e) { /* Ignore audio errors */ }
+      }
+
+      const sfx = {
+        correct: () => playTone([523.25, 659.25, 783.99], 0.14, 'triangle', 0.12),
+        wrong:   () => playTone([220, 175], 0.18, 'sawtooth', 0.08),
+        click:   () => playTone([440], 0.06, 'sine', 0.06),
+        win:     () => playTone([523.25, 659.25, 783.99, 1046.5], 0.18, 'triangle', 0.13)
+      };
+
+      /* =========================================
+         4. Coordinate & Canvas Helpers
+      ========================================= */
+      const PAD = 54; // padding around grid on 620x620 logical canvas
+      const LOGICAL_SIZE = 620;
+
+      function setupCanvasDPI() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = LOGICAL_SIZE * dpr;
+        canvas.height = LOGICAL_SIZE * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function getDiffCfg() {
+        return DIFFS[state.diff];
+      }
+
+      function worldToCanvas(wx, wy) {
+        const cfg = getDiffCfg();
+        const span = cfg.max - cfg.min;
+        const inner = LOGICAL_SIZE - PAD * 2;
+        const cx = PAD + ((wx - cfg.min) / span) * inner;
+        const cy = LOGICAL_SIZE - PAD - ((wy - cfg.min) / span) * inner;
+        return { x: cx, y: cy };
+      }
+
+      function canvasToWorldSnapped(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const lx = ((clientX - rect.left) / rect.width) * LOGICAL_SIZE;
+        const ly = ((clientY - rect.top) / rect.height) * LOGICAL_SIZE;
+
+        const cfg = getDiffCfg();
+        const span = cfg.max - cfg.min;
+        const inner = LOGICAL_SIZE - PAD * 2;
+
+        const rawX = cfg.min + ((lx - PAD) / inner) * span;
+        const rawY = cfg.min + ((LOGICAL_SIZE - PAD - ly) / inner) * span;
+
+        let sx = Math.round(rawX / cfg.step) * cfg.step;
+        let sy = Math.round(rawY / cfg.step) * cfg.step;
+
+        sx = Math.max(cfg.min, Math.min(cfg.max, sx));
+        sy = Math.max(cfg.min, Math.min(cfg.max, sy));
+
+        // Avoid -0
+        if (Object.is(sx, -0)) sx = 0;
+        if (Object.is(sy, -0)) sy = 0;
+
+        return { x: sx, y: sy };
+      }
+
+      function fmtNum(n) {
+        if (Object.is(n, -0)) n = 0;
+        return Number.isInteger(n) ? `${n}` : n.toFixed(1);
+      }
+
+      function fmtSigned(n) {
+        if (Object.is(n, -0)) n = 0;
+        return n > 0 ? `+${fmtNum(n)}` : `${fmtNum(n)}`;
+      }
+
+      function spawnSparks(wx, wy, color = '#facc15', count = 16) {
+        const p = worldToCanvas(wx, wy);
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 1.5 + Math.random() * 3.8;
+          state.particles.push({
+            x: p.x,
+            y: p.y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 1.0,
+            color
+          });
+        }
+      }
+
+      /* =========================================
+         5. Tool Animation & NC Log
+      ========================================= */
+      function animateToolTo(nx, ny, onComplete) {
+        const sx = state.animX;
+        const sy = state.animY;
+        const start = performance.now();
+        const dist = Math.hypot(nx - sx, ny - sy);
+        const duration = Math.min(550, Math.max(200, dist * 7));
+
+        state.isAnimating = true;
+
+        function step(now) {
+          const t = Math.min(1, (now - start) / duration);
+          const ease = 1 - Math.pow(1 - t, 3);
+          state.animX = sx + (nx - sx) * ease;
+          state.animY = sy + (ny - sy) * ease;
+
+          if (t < 1) {
+            requestAnimationFrame(step);
+          } else {
+            state.animX = nx;
+            state.animY = ny;
+            state.isAnimating = false;
+            if (onComplete) onComplete();
+          }
+        }
+        requestAnimationFrame(step);
+      }
+
+      function resetNcLog() {
+        state.ncLines = [
+          { type: 'meta', text: '%' },
+          { type: 'meta', text: 'O1001 (G-CODE MASTER)' },
+          { type: 'init', g: 'G90', cmd: 'G54 G00 X0. Y0.;', comment: '(원점 복귀)' }
+        ];
+        renderNcLog();
+      }
+
+      function appendNcLine(gMode, xVal, yVal, comment = '') {
+        const seq = (state.ncLines.filter(l => l.seq).length + 1) * 10;
+        const nStr = 'N' + String(seq).padStart(3, '0');
+        state.ncLines.push({
+          seq: nStr,
+          g: gMode,
+          cmd: `G01 X${fmtNum(xVal)}. Y${fmtNum(yVal)}.;`,
+          comment
+        });
+        renderNcLog();
+      }
+
+      function renderNcLog() {
+        const html = state.ncLines.map((line, idx) => {
+          const isLatest = idx === state.ncLines.length - 1 && line.seq;
+          if (line.type === 'meta') {
+            return `<div class="nc-row"><span class="nc-comment">${line.text}</span></div>`;
+          }
+          const gCls = line.g === 'G90' ? 'nc-g90' : 'nc-g91';
+          const numPart = line.seq ? `<span class="nc-num">${line.seq}</span>` : '';
+          const cmtPart = line.comment ? `<span class="nc-comment">${line.comment}</span>` : '';
+          return `<div class="nc-row ${isLatest ? 'latest' : ''}">${numPart}<span class="${gCls}">${line.g}</span><span>${line.cmd}</span>${cmtPart}</div>`;
+        }).join('');
+        els.ncTerminal.innerHTML = html;
+        els.ncTerminal.scrollTop = els.ncTerminal.scrollHeight;
+      }
+
+      function updateFooterCoords() {
+        els.footerCurX.textContent = `X ${fmtNum(state.curX)}`;
+        els.footerCurY.textContent = `Y ${fmtNum(state.curY)}`;
+      }
+
+      /* =========================================
+         6. Canvas Rendering Loop
+      ========================================= */
+      function drawArrow(x1, y1, x2, y2, color, dashed = false, lineWidth = 2.5) {
+        const dist = Math.hypot(x2 - x1, y2 - y1);
+        if (dist < 4) return;
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = lineWidth;
+        if (dashed) ctx.setLineDash([6, 4]);
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        const head = 9;
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - head * Math.cos(angle - Math.PI / 6), y2 - head * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - head * Math.cos(angle + Math.PI / 6), y2 - head * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawOriginSymbol(cx, cy) {
+        const r = 10;
+        ctx.save();
+        // Outer white ring
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = '#0f172a';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.stroke();
+
+        // Top-right & Bottom-left filled quadrants (ISO CNC Datum Symbol)
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, -Math.PI / 2, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, Math.PI / 2, Math.PI);
+        ctx.closePath();
+        ctx.fill();
+
+        // Crosshair extensions
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx - r - 5, cy);
+        ctx.lineTo(cx + r + 5, cy);
+        ctx.moveTo(cx, cy - r - 5);
+        ctx.lineTo(cx, cy + r + 5);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawLabelPill(x, y, text, bgColor, textColor = '#fff') {
+        ctx.save();
+        ctx.font = 'bold 12px "D2Coding", Consolas, monospace';
+        const m = ctx.measureText(text);
+        const w = m.width + 12;
+        const h = 20;
+        let rx = x - w / 2;
+        let ry = y - h / 2;
+        // Clamp within canvas
+        rx = Math.max(6, Math.min(LOGICAL_SIZE - w - 6, rx));
+        ry = Math.max(6, Math.min(LOGICAL_SIZE - h - 6, ry));
+
+        ctx.fillStyle = bgColor;
+        ctx.beginPath();
+        ctx.roundRect(rx, ry, w, h, 5);
+        ctx.fill();
+
+        ctx.fillStyle = textColor;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, rx + w / 2, ry + h / 2 + 0.5);
+        ctx.restore();
+      }
+
+      function drawWorkpieceAndGrid() {
+        const cfg = getDiffCfg();
+        const topLeft = worldToCanvas(cfg.min, cfg.max);
+        const botRight = worldToCanvas(cfg.max, cfg.min);
+        const w = botRight.x - topLeft.x;
+        const h = botRight.y - topLeft.y;
+
+        // Background
+        ctx.fillStyle = '#0c1526';
+        ctx.fillRect(0, 0, LOGICAL_SIZE, LOGICAL_SIZE);
+
+        // Metallic Workpiece Plate
+        const grad = ctx.createLinearGradient(topLeft.x, topLeft.y, botRight.x, botRight.y);
+        grad.addColorStop(0, '#16243d');
+        grad.addColorStop(1, '#111d33');
+        ctx.fillStyle = grad;
+        ctx.fillRect(topLeft.x, topLeft.y, w, h);
+
+        ctx.strokeStyle = '#334d73';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(topLeft.x, topLeft.y, w, h);
+
+        // Grid Lines
+        const labelStep = cfg.step === 5 ? 10 : cfg.step;
+
+        for (let v = cfg.min; v <= cfg.max; v += cfg.step) {
+          const isMajor = (v % 10 === 0);
+          const isZero = (v === 0);
+
+          // Vertical line (X = v)
+          const pTop = worldToCanvas(v, cfg.max);
+          const pBot = worldToCanvas(v, cfg.min);
+          ctx.beginPath();
+          ctx.moveTo(pTop.x, pTop.y);
+          ctx.lineTo(pBot.x, pBot.y);
+          ctx.strokeStyle = isZero ? 'rgba(56, 189, 248, 0.55)' : (isMajor ? 'rgba(148, 163, 184, 0.22)' : 'rgba(148, 163, 184, 0.09)');
+          ctx.lineWidth = isZero ? 2 : 1;
+          ctx.stroke();
+
+          // Horizontal line (Y = v)
+          const pLeft = worldToCanvas(cfg.min, v);
+          const pRight = worldToCanvas(cfg.max, v);
+          ctx.beginPath();
+          ctx.moveTo(pLeft.x, pLeft.y);
+          ctx.lineTo(pRight.x, pRight.y);
+          ctx.strokeStyle = isZero ? 'rgba(74, 222, 128, 0.55)' : (isMajor ? 'rgba(148, 163, 184, 0.22)' : 'rgba(148, 163, 184, 0.09)');
+          ctx.lineWidth = isZero ? 2 : 1;
+          ctx.stroke();
+
+          // Axis Tick Numbers
+          if (v % labelStep === 0) {
+            ctx.fillStyle = isZero ? '#f8fafc' : '#94a3b8';
+            ctx.font = isZero ? 'bold 12.5px Consolas, monospace' : '600 11.5px Consolas, monospace';
+
+            // Bottom X ticks
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            ctx.fillText(String(v), pBot.x, botRight.y + 8);
+
+            // Left Y ticks
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(String(v), topLeft.x - 10, pLeft.y);
+          }
+        }
+
+        // Axis Direction Arrows & Labels
+        const orig = worldToCanvas(0, 0);
+        // +X label
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 14px Consolas, monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('+X', botRight.x + 10, orig.y);
+
+        // +Y label
+        ctx.fillStyle = '#4ade80';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText('+Y', orig.x, topLeft.y - 10);
+
+        // Origin Datum Symbol
+        drawOriginSymbol(orig.x, orig.y);
+      }
+
+      function drawMachinedPath() {
+        if (state.pathHistory.length < 2) return;
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        for (let i = 1; i < state.pathHistory.length; i++) {
+          const p1 = worldToCanvas(state.pathHistory[i - 1].x, state.pathHistory[i - 1].y);
+          const p2 = worldToCanvas(state.pathHistory[i].x, state.pathHistory[i].y);
+
+          // Machined groove glow
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+          ctx.lineWidth = 8;
+          ctx.stroke();
+
+          // Inner crisp centerline
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.strokeStyle = i === state.pathHistory.length - 1 ? '#38bdf8' : 'rgba(56, 189, 248, 0.55)';
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+
+          // Waypoint dot
+          ctx.beginPath();
+          ctx.arc(p1.x, p1.y, 3.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#7dd3fc';
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawHintVectors(fromX, fromY, toX, toY, modeToShow) {
+        const orig = worldToCanvas(0, 0);
+        const pFrom = worldToCanvas(fromX, fromY);
+        const pTo = worldToCanvas(toX, toY);
+
+        if (modeToShow === 'G90' || modeToShow === 'BOTH') {
+          // Blue dashed projection from origin (0,0) -> (toX, 0) -> (toX, toY)
+          const corner = worldToCanvas(toX, 0);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.moveTo(orig.x, orig.y);
+          ctx.lineTo(corner.x, corner.y);
+          ctx.lineTo(pTo.x, pTo.y);
+          ctx.stroke();
+          ctx.restore();
+
+          if (toX !== 0) {
+            drawLabelPill((orig.x + corner.x) / 2, orig.y + 14, `절대 X=${fmtNum(toX)}`, 'rgba(2, 132, 199, 0.92)');
+          }
+          if (toY !== 0) {
+            drawLabelPill(corner.x + (toX >= 0 ? 38 : -38), (corner.y + pTo.y) / 2, `절대 Y=${fmtNum(toY)}`, 'rgba(2, 132, 199, 0.92)');
+          }
+        }
+
+        if (modeToShow === 'G91' || modeToShow === 'BOTH') {
+          const dx = toX - fromX;
+          const dy = toY - fromY;
+          const corner = worldToCanvas(toX, fromY);
+
+          if (dx !== 0) {
+            drawArrow(pFrom.x, pFrom.y, corner.x, corner.y, '#fb923c', true, 2.6);
+            drawLabelPill((pFrom.x + corner.x) / 2, pFrom.y - 16, `ΔX ${fmtSigned(dx)}`, 'rgba(234, 88, 12, 0.94)');
+          }
+          if (dy !== 0) {
+            drawArrow(corner.x, corner.y, pTo.x, pTo.y, '#fb923c', true, 2.6);
+            drawLabelPill(corner.x + (dx >= 0 ? 36 : -36), (corner.y + pTo.y) / 2, `ΔY ${fmtSigned(dy)}`, 'rgba(234, 88, 12, 0.94)');
+          }
+        }
+      }
+
+      function drawTargetMarker(wx, wy, pulse) {
+        const p = worldToCanvas(wx, wy);
+        ctx.save();
+        // Pulsing halo
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 13 + pulse * 6, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(244, 63, 94, ${0.7 - pulse * 0.45})`;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Inner circle
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
+        ctx.fillStyle = '#f43f5e';
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Star / Label
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('★', p.x, p.y + 0.5);
+
+        drawLabelPill(p.x, p.y - 24, '목표 ★', 'rgba(225, 29, 72, 0.92)');
+        ctx.restore();
+      }
+
+      function drawToolHead(wx, wy) {
+        const p = worldToCanvas(wx, wy);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+
+        // Outer spindle glow
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.18)';
+        ctx.fill();
+
+        // Rotating end-mill flutes
+        ctx.rotate(state.spindleAngle);
+        ctx.beginPath();
+        ctx.arc(0, 0, 9.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#facc15';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#713f12';
+        ctx.stroke();
+
+        // Flutes X-shape
+        ctx.strokeStyle = '#422006';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-6, -6); ctx.lineTo(6, 6);
+        ctx.moveTo(6, -6);  ctx.lineTo(-6, 6);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawWrongGhost() {
+        if (!state.wrongGhost) return;
+        const cfg = getDiffCfg();
+        const clampedX = Math.max(cfg.min, Math.min(cfg.max, state.wrongGhost.x));
+        const clampedY = Math.max(cfg.min, Math.min(cfg.max, state.wrongGhost.y));
+        const outOfBounds = (clampedX !== state.wrongGhost.x || clampedY !== state.wrongGhost.y);
+
+        const pStart = worldToCanvas(state.prevX, state.prevY);
+        const pBad = worldToCanvas(clampedX, clampedY);
+
+        drawArrow(pStart.x, pStart.y, pBad.x, pBad.y, '#ef4444', true, 2.5);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(pBad.x, pBad.y, 8, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.25)';
+        ctx.fill();
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.restore();
+
+        const lbl = outOfBounds
+          ? `범위 초과 (${fmtNum(state.wrongGhost.x)}, ${fmtNum(state.wrongGhost.y)})`
+          : `내 입력 (${fmtNum(state.wrongGhost.x)}, ${fmtNum(state.wrongGhost.y)})`;
+        drawLabelPill(pBad.x, pBad.y + 20, lbl, 'rgba(185, 28, 28, 0.94)');
+      }
+
+      function drawHoverPreview() {
+        if (!state.hoverGrid) return;
+        if (state.mode !== 'sandbox' && !(state.mode === 'click' && !state.answered)) return;
+
+        const p = worldToCanvas(state.hoverGrid.x, state.hoverGrid.y);
+        const cfg = getDiffCfg();
+        const topLeft = worldToCanvas(cfg.min, cfg.max);
+        const botRight = worldToCanvas(cfg.max, cfg.min);
+
+        ctx.save();
+        // Crosshair guides to axes
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(p.x, topLeft.y);
+        ctx.lineTo(p.x, botRight.y);
+        ctx.moveTo(topLeft.x, p.y);
+        ctx.lineTo(botRight.x, p.y);
+        ctx.stroke();
+
+        // Snap ring
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Only show explicit coordinates on hover in Sandbox mode (don't spoil Click Quiz!)
+        if (state.mode === 'sandbox') {
+          drawLabelPill(p.x, p.y - 20, `(${fmtNum(state.hoverGrid.x)}, ${fmtNum(state.hoverGrid.y)})`, 'rgba(15, 23, 42, 0.9)', '#38bdf8');
+        }
+        ctx.restore();
+      }
+
+      function drawParticles() {
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const pt = state.particles[i];
+          pt.x += pt.vx;
+          pt.y += pt.vy;
+          pt.vx *= 0.94;
+          pt.vy *= 0.94;
+          pt.life -= 0.032;
+          if (pt.life <= 0) {
+            state.particles.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = pt.life;
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 3 * pt.life, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function renderLoop(now) {
+        state.spindleAngle += state.isAnimating ? 0.35 : 0.04;
+        const pulse = (Math.sin(now / 260) + 1) / 2;
+
+        drawWorkpieceAndGrid();
+        drawMachinedPath();
+
+        if (state.mode === 'sandbox') {
+          if (state.prevX !== state.curX || state.prevY !== state.curY) {
+            drawHintVectors(state.prevX, state.prevY, state.curX, state.curY, 'BOTH');
+          }
+        } else {
+          // Game modes
+          if (state.mode !== 'click' || state.answered) {
+            drawTargetMarker(state.targetX, state.targetY, pulse);
+          }
+
+          // Hint overlays
+          if (state.usedHint && !state.answered) {
+            if (state.mode === 'click') {
+              // In click mode, only show directional compass hint from current tool (don't spoil exact landing spot!)
+              const pCur = worldToCanvas(state.curX, state.curY);
+              const dx = state.targetX - state.curX;
+              const dy = state.targetY - state.curY;
+              if (state.qMode === 'G90') {
+                const orig = worldToCanvas(0, 0);
+                drawLabelPill(orig.x, orig.y - 22, '기준: 원점(0,0)', 'rgba(2, 132, 199, 0.92)');
+              } else {
+                const dirX = dx > 0 ? '오른쪽(+)' : (dx < 0 ? '왼쪽(-)' : 'X고정');
+                const dirY = dy > 0 ? '위쪽(+)' : (dy < 0 ? '아래쪽(-)' : 'Y고정');
+                drawLabelPill(pCur.x, pCur.y - 24, `현재위치에서 ${dirX}, ${dirY}`, 'rgba(234, 88, 12, 0.94)');
+              }
+            } else {
+              drawHintVectors(state.curX, state.curY, state.targetX, state.targetY, state.qMode);
+            }
+          }
+
+          // After answering, show exact vector so student visually confirms
+          if (state.answered) {
+            drawHintVectors(state.prevX, state.prevY, state.targetX, state.targetY, state.qMode);
+          }
+
+          drawWrongGhost();
+        }
+
+        drawHoverPreview();
+        drawToolHead(state.animX, state.animY);
+        drawParticles();
+
+        requestAnimationFrame(renderLoop);
+      }
+
+      /* =========================================
+         7. Sandbox Logic
+      ========================================= */
+      function resetSandbox() {
+        stopDemo();
+        state.prevX = 0; state.prevY = 0;
+        state.curX = 0;  state.curY = 0;
+        state.animX = 0; state.animY = 0;
+        state.pathHistory = [{ x: 0, y: 0, type: 'start' }];
+        resetNcLog();
+        updateSandboxUI();
+        updateFooterCoords();
+      }
+
+      function moveSandboxTo(nx, ny) {
+        if (nx === state.curX && ny === state.curY) return;
+        sfx.click();
+        state.prevX = state.curX;
+        state.prevY = state.curY;
+        state.curX = nx;
+        state.curY = ny;
+        state.pathHistory.push({ x: nx, y: ny });
+
+        const dx = nx - state.prevX;
+        const dy = ny - state.prevY;
+        appendNcLine('G90', nx, ny, `(상대: G91 X${fmtNum(dx)}. Y${fmtNum(dy)}.)`);
+        updateSandboxUI();
+        updateFooterCoords();
+        animateToolTo(nx, ny, () => spawnSparks(nx, ny, '#38bdf8', 10));
+      }
+
+      function updateSandboxUI() {
+        const dx = state.curX - state.prevX;
+        const dy = state.curY - state.prevY;
+
+        els.sbPrevPos.textContent = `X ${fmtNum(state.prevX)}, Y ${fmtNum(state.prevY)}`;
+        els.sbCurrPos.textContent = `X ${fmtNum(state.curX)}, Y ${fmtNum(state.curY)}`;
+
+        els.sbG90Code.textContent = `G90 G01 X${fmtNum(state.curX)}. Y${fmtNum(state.curY)}.;`;
+        els.sbG90Math.innerHTML = `원점 (0, 0) 기준<br>X = <strong>${fmtNum(state.curX)}</strong>, Y = <strong>${fmtNum(state.curY)}</strong>`;
+
+        els.sbG91Code.textContent = `G91 G01 X${fmtNum(dx)}. Y${fmtNum(dy)}.;`;
+        els.sbG91Math.innerHTML = `ΔX = ${fmtNum(state.curX)} - (${fmtNum(state.prevX)}) = <strong>${fmtSigned(dx)}</strong><br>ΔY = ${fmtNum(state.curY)} - (${fmtNum(state.prevY)}) = <strong>${fmtSigned(dy)}</strong>`;
+      }
+
+      function stopDemo() {
+        if (state.demoTimer) {
+          clearTimeout(state.demoTimer);
+          state.demoTimer = null;
+        }
+      }
+
+      function runSandboxDemo() {
+        resetSandbox();
+        const pts = state.diff === 'easy'
+          ? [{ x: 20, y: 20 }, { x: 60, y: 20 }, { x: 60, y: 60 }, { x: 20, y: 60 }, { x: 20, y: 20 }]
+          : [{ x: -20, y: -20 }, { x: 30, y: -20 }, { x: 30, y: 20 }, { x: -20, y: 20 }, { x: -20, y: -20 }];
+
+        let idx = 0;
+        function nextStep() {
+          if (state.mode !== 'sandbox' || idx >= pts.length) return;
+          moveSandboxTo(pts[idx].x, pts[idx].y);
+          idx++;
+          if (idx < pts.length) {
+            state.demoTimer = setTimeout(nextStep, 1150);
+          }
+        }
+        state.demoTimer = setTimeout(nextStep, 200);
+      }
+
+      /* =========================================
+         8. Game Round & Question Generation
+      ========================================= */
+      function startGameRound() {
+        stopDemo();
+        state.qIndex = 0;
+        state.score = 0;
+        state.combo = 0;
+        state.maxCombo = 0;
+        state.correctCount = 0;
+        state.g90Total = 0; state.g90Correct = 0;
+        state.g91Total = 0; state.g91Correct = 0;
+        state.mistakes = [];
+
+        // Initial starting point (for G91/mixed, start non-zero so G90 != G91 right away!)
+        const cfg = getDiffCfg();
+        let startX = 0, startY = 0;
+        if (state.mode === 'g91' || state.mode === 'mixed' || state.mode === 'click') {
+          startX = cfg.min === 0 ? 20 : -10;
+          startY = cfg.min === 0 ? 20 : -10;
+        }
+
+        state.prevX = startX; state.prevY = startY;
+        state.curX = startX;  state.curY = startY;
+        state.animX = startX; state.animY = startY;
+        state.pathHistory = [{ x: startX, y: startY, type: 'start' }];
+        resetNcLog();
+        if (startX !== 0 || startY !== 0) {
+          appendNcLine('G90', startX, startY, '(가공 시작점)');
+        }
+
+        updateFooterCoords();
+        nextQuestion();
+      }
+
+      function randomGridCoord(cfg) {
+        const steps = Math.round((cfg.max - cfg.min) / cfg.step);
+        const r = Math.floor(Math.random() * (steps + 1));
+        let val = cfg.min + r * cfg.step;
+        if (Object.is(val, -0)) val = 0;
+        return val;
+      }
+
+      function nextQuestion() {
+        if (state.qIndex >= TOTAL_QUESTIONS) {
+          showResultModal();
+          return;
+        }
+
+        state.qIndex++;
+        state.answered = false;
+        state.usedHint = false;
+        state.wrongGhost = null;
+        state.prevX = state.curX;
+        state.prevY = state.curY;
+
+        // Decide G90 or G91
+        if (state.mode === 'g90') {
+          state.qMode = 'G90';
+        } else if (state.mode === 'g91') {
+          state.qMode = 'G91';
+        } else {
+          // Mixed or Click: alternate / balanced random
+          state.qMode = (state.qIndex % 2 === 1) ? 'G90' : 'G91';
+          if (state.qIndex > 2 && Math.random() < 0.35) {
+            state.qMode = Math.random() < 0.5 ? 'G90' : 'G91';
+          }
+        }
+
+        // Generate target point (avoid identical point, and for G91 prefer non-zero current pos or clear delta)
+        const cfg = getDiffCfg();
+        let tx, ty, tries = 0;
+        const forceSingleAxis = (state.qIndex === 4 || state.qIndex === 8); // Pedagogically test 0-movement axis!
+
+        do {
+          tries++;
+          tx = randomGridCoord(cfg);
+          ty = randomGridCoord(cfg);
+          if (forceSingleAxis) {
+            if (Math.random() < 0.5) tx = state.curX;
+            else ty = state.curY;
+          }
+        } while (
+          tries < 50 && (
+            (tx === state.curX && ty === state.curY) ||
+            (state.qMode === 'G91' && state.curX === 0 && state.curY === 0 && tries < 25) ||
+            (Math.hypot(tx - state.curX, ty - state.curY) < cfg.step)
+          )
+        );
+
+        state.targetX = tx;
+        state.targetY = ty;
+
+        updateGameUI();
+      }
+
+      function updateGameUI() {
+        // HUD
+        els.hudProgress.textContent = `${state.qIndex} / ${TOTAL_QUESTIONS}`;
+        els.hudScore.textContent = state.score;
+        els.hudCombo.textContent = state.combo > 0 ? `🔥 ${state.combo}` : '0';
+        const done = state.qIndex - (state.answered ? 0 : 1);
+        const acc = done > 0 ? Math.round((state.correctCount / done) * 100) : 100;
+        els.hudAcc.textContent = `${acc}%`;
+
+        // Mode Banner
+        const is90 = state.qMode === 'G90';
+        els.gmodeBanner.className = `gmode-banner ${is90 ? 'is-g90' : 'is-g91'}`;
+        els.gmodeBadge.textContent = state.qMode;
+        els.gmodeTitle.textContent = is90 ? '절대좌표 지령 (원점 기준)' : '상대좌표 지령 (현재 위치 기준)';
+        els.gmodeSub.textContent = is90
+          ? '공작물 원점 (0, 0)에서 목표점까지의 좌표를 읽으세요.'
+          : '현재 공구 위치에서 목표점까지의 이동량 (ΔX, ΔY)을 계산하세요.';
+
+        els.gameCurPos.textContent = `X ${fmtNum(state.curX)}, Y ${fmtNum(state.curY)}`;
+
+        // Reset feedback
+        els.feedbackBox.className = 'feedback-box';
+
+        if (state.mode === 'click') {
+          els.inputControls.classList.add('hidden');
+          els.clickControls.classList.remove('hidden');
+          els.targetChip.classList.add('hidden');
+          els.missionPrompt.innerHTML = '아래 <strong>NC 블록</strong>을 읽고, 공구가 도착할 정확한 격자점을 도면에서 클릭하세요!';
+
+          const cmdX = is90 ? state.targetX : (state.targetX - state.curX);
+          const cmdY = is90 ? state.targetY : (state.targetY - state.curY);
+          const gCls = is90 ? 'nc-g90' : 'nc-g91';
+          els.clickNcLine.innerHTML = `<span class="${gCls}">${state.qMode}</span> G01 <span style="color:#38bdf8;">X${fmtNum(cmdX)}.</span> <span style="color:#4ade80;">Y${fmtNum(cmdY)}.</span>;`;
+
+          els.btnClickHint.classList.remove('hidden');
+          els.btnClickNext.classList.add('hidden');
+        } else {
+          els.inputControls.classList.remove('hidden');
+          els.clickControls.classList.add('hidden');
+          els.targetChip.classList.remove('hidden');
+          els.gameTargetLabel.textContent = '도면의 ★ 위치 확인';
+
+          els.missionPrompt.innerHTML = is90
+            ? '현재 공구에서 <strong>목표점(★)</strong>으로 이동하는 <strong>G90 절대좌표</strong>를 입력하세요.'
+            : '현재 공구에서 <strong>목표점(★)</strong>으로 이동하는 <strong>G91 상대좌표(증분값)</strong>를 입력하세요.';
+
+          els.tokGMode.textContent = state.qMode;
+          els.tokGMode.className = `code-token ${is90 ? 'tok-g90' : 'tok-g91'}`;
+
+          els.inputX.value = '';
+          els.inputY.value = '';
+          els.inputX.disabled = false;
+          els.inputY.disabled = false;
+          els.btnSubmit.classList.remove('hidden');
+          els.btnHint.classList.remove('hidden');
+          els.btnNext.classList.add('hidden');
+
+          setTimeout(() => els.inputX.focus(), 60);
+        }
+      }
+
+      /* =========================================
+         9. Answer Checking & Smart Mistake Diagnosis
+      ========================================= */
+      function parseCoordInput(str) {
+        const cleaned = str.trim().replace(/,/g, '');
+        if (cleaned === '') return NaN;
+        const val = Number(cleaned);
+        return Number.isFinite(val) ? val : NaN;
+      }
+
+      function diagnoseWrongInput(userX, userY, expectedX, expectedY) {
+        const is90 = state.qMode === 'G90';
+        const g90X = state.targetX, g90Y = state.targetY;
+        const g91X = state.targetX - state.curX, g91Y = state.targetY - state.curY;
+
+        if (!is90 && userX === g90X && userY === g90Y) {
+          return '💡 앗! 지금 입력한 값은 원점(0,0) 기준의 <strong>절대좌표(G90)</strong>예요! G91에서는 <strong>현재 공구 위치</strong>에서 얼마나 이동했는지 계산해야 합니다.';
+        }
+        if (is90 && userX === g91X && userY === g91Y) {
+          return '💡 앗! 지금 입력한 값은 현재 위치 기준의 <strong>상대좌표(G91)</strong>예요! G90에서는 현재 위치와 상관없이 <strong>원점(0,0)</strong> 기준 좌표를 그대로 읽으면 됩니다.';
+        }
+        if (userX === -expectedX && userY === -expectedY && (expectedX !== 0 || expectedY !== 0)) {
+          return '💡 이동 거리는 정확했는데 <strong>X, Y 부호(+, -)가 모두 반대</strong>예요! 오른쪽(+X)/위쪽(+Y), 왼쪽(-X)/아래쪽(-Y)을 확인해 보세요.';
+        }
+        if (userX === -expectedX && userY === expectedY && expectedX !== 0) {
+          return '💡 Y값은 정답! 그런데 <strong>X값의 부호(+, -)</strong>가 반대예요. 오른쪽은 (+), 왼쪽은 (-)입니다.';
+        }
+        if (userX === expectedX && userY === -expectedY && expectedY !== 0) {
+          return '💡 X값은 정답! 그런데 <strong>Y값의 부호(+, -)</strong>가 반대예요. 위쪽은 (+), 아래쪽은 (-)입니다.';
+        }
+        if (userX === expectedY && userY === expectedX && expectedX !== expectedY) {
+          return '💡 숫자 두 개는 맞았는데 <strong>X축(가로)과 Y축(세로) 값이 서로 바뀌었어요!</strong>';
+        }
+        if (!is90 && (expectedX === 0 && userX === state.curX)) {
+          return '💡 X축은 움직이지 않았어요! G91 상대좌표에서 움직이지 않은 축의 이동량은 현재 좌표가 아니라 <strong>0</strong>입니다.';
+        }
+        if (!is90 && (expectedY === 0 && userY === state.curY)) {
+          return '💡 Y축은 움직이지 않았어요! G91 상대좌표에서 움직이지 않은 축의 이동량은 현재 좌표가 아니라 <strong>0</strong>입니다.';
+        }
+        return '빨간 점선은 방금 입력한 코드대로 공구가 실제로 이동한 위치예요. 아래 계산 공식을 확인해 보세요!';
+      }
+
+      function buildFormulaText() {
+        if (state.qMode === 'G90') {
+          return `G90 절대좌표 = 원점(0,0) 기준 목표점 그대로 → X${fmtNum(state.targetX)}. Y${fmtNum(state.targetY)}.`;
+        } else {
+          const dx = state.targetX - state.curX;
+          const dy = state.targetY - state.curY;
+          return `G91 상대좌표: ΔX = ${fmtNum(state.targetX)} - (${fmtNum(state.curX)}) = ${fmtSigned(dx)}  |  ΔY = ${fmtNum(state.targetY)} - (${fmtNum(state.curY)}) = ${fmtSigned(dy)}`;
+        }
+      }
+
+      function recordStats(isCorrect, userDesc, correctDesc) {
+        if (state.qMode === 'G90') {
+          state.g90Total++;
+          if (isCorrect) state.g90Correct++;
+        } else {
+          state.g91Total++;
+          if (isCorrect) state.g91Correct++;
+        }
+
+        if (isCorrect) {
+          state.correctCount++;
+          state.combo++;
+          if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+          const base = state.usedHint ? 70 : 100;
+          const bonus = (state.combo - 1) * 15;
+          state.score += base + bonus;
+        } else {
+          state.combo = 0;
+          state.mistakes.push({
+            qNum: state.qIndex,
+            gMode: state.qMode,
+            from: `(${fmtNum(state.curX)}, ${fmtNum(state.curY)})`,
+            to: `(${fmtNum(state.targetX)}, ${fmtNum(state.targetY)})`,
+            userAns: userDesc,
+            correctAns: correctDesc,
+            formula: buildFormulaText()
+          });
+        }
+      }
+
+      function submitInputAnswer() {
+        if (state.answered) return;
+
+        const ux = parseCoordInput(els.inputX.value);
+        const uy = parseCoordInput(els.inputY.value);
+
+        if (Number.isNaN(ux) || Number.isNaN(uy)) {
+          els.feedbackBox.className = 'feedback-box show wrong';
+          els.feedbackTitle.textContent = '⚠️ 숫자를 입력해 주세요!';
+          els.feedbackMsg.textContent = 'X와 Y 칸에 모두 정확한 숫자(예: 20, -10)를 입력한 뒤 가공 실행을 누르세요.';
+          els.feedbackFormula.textContent = '';
+          return;
+        }
+
+        state.answered = true;
+        const is90 = state.qMode === 'G90';
+        const expectedX = is90 ? state.targetX : (state.targetX - state.curX);
+        const expectedY = is90 ? state.targetY : (state.targetY - state.curY);
+
+        const isCorrect = (Math.abs(ux - expectedX) < 0.001) && (Math.abs(uy - expectedY) < 0.001);
+
+        recordStats(
+          isCorrect,
+          `${state.qMode} X${fmtNum(ux)} Y${fmtNum(uy)}`,
+          `${state.qMode} X${fmtNum(expectedX)} Y${fmtNum(expectedY)}`
+        );
+
+        els.inputX.disabled = true;
+        els.inputY.disabled = true;
+        els.btnSubmit.classList.add('hidden');
+        els.btnHint.classList.add('hidden');
+        els.btnNext.classList.remove('hidden');
+
+        if (isCorrect) {
+          sfx.correct();
+          els.feedbackBox.className = 'feedback-box show correct';
+          els.feedbackTitle.textContent = state.combo >= 3
+            ? `🔥 정답! ${state.combo}연속 콤보 달성!`
+            : '✅ 정확합니다! 가공 완료!';
+          els.feedbackMsg.innerHTML = `<strong>${state.qMode} G01 X${fmtNum(expectedX)}. Y${fmtNum(expectedY)}.;</strong> — 공구가 목표점에 정확히 도달했어요.`;
+          els.feedbackFormula.textContent = buildFormulaText();
+
+          state.curX = state.targetX;
+          state.curY = state.targetY;
+          state.pathHistory.push({ x: state.targetX, y: state.targetY });
+          appendNcLine(state.qMode, expectedX, expectedY, '✓ OK');
+          updateFooterCoords();
+          animateToolTo(state.targetX, state.targetY, () => spawnSparks(state.targetX, state.targetY, '#4ade80', 18));
+        } else {
+          sfx.wrong();
+          // Show where the user's wrong input actually sends the tool
+          const badWorldX = is90 ? ux : (state.curX + ux);
+          const badWorldY = is90 ? uy : (state.curY + uy);
+          state.wrongGhost = { x: badWorldX, y: badWorldY };
+
+          els.feedbackBox.className = 'feedback-box show wrong';
+          els.feedbackTitle.textContent = '❌ 아쉽네요! 오차가 발생했어요.';
+          els.feedbackMsg.innerHTML = diagnoseWrongInput(ux, uy, expectedX, expectedY);
+          els.feedbackFormula.textContent = `정답: ${state.qMode} G01 X${fmtNum(expectedX)}. Y${fmtNum(expectedY)}.  |  ${buildFormulaText()}`;
+
+          // Move tool to actual target for continuity on next question
+          state.curX = state.targetX;
+          state.curY = state.targetY;
+          state.pathHistory.push({ x: state.targetX, y: state.targetY });
+          appendNcLine(state.qMode, expectedX, expectedY, '(정답 보정)');
+          updateFooterCoords();
+          animateToolTo(state.targetX, state.targetY);
+        }
+
+        // Update HUD immediately
+        els.hudScore.textContent = state.score;
+        els.hudCombo.textContent = state.combo > 0 ? `🔥 ${state.combo}` : '0';
+        els.hudAcc.textContent = `${Math.round((state.correctCount / state.qIndex) * 100)}%`;
+      }
+
+      function handleClickQuizSelection(wx, wy) {
+        if (state.answered) return;
+        state.answered = true;
+
+        const is90 = state.qMode === 'G90';
+        const cmdX = is90 ? state.targetX : (state.targetX - state.curX);
+        const cmdY = is90 ? state.targetY : (state.targetY - state.curY);
+        const isCorrect = (wx === state.targetX && wy === state.targetY);
+
+        recordStats(
+          isCorrect,
+          `클릭 (${fmtNum(wx)}, ${fmtNum(wy)})`,
+          `정답 위치 (${fmtNum(state.targetX)}, ${fmtNum(state.targetY)})`
+        );
+
+        els.btnClickHint.classList.add('hidden');
+        els.btnClickNext.classList.remove('hidden');
+
+        if (isCorrect) {
+          sfx.correct();
+          els.feedbackBox.className = 'feedback-box show correct';
+          els.feedbackTitle.textContent = state.combo >= 3
+            ? `🔥 완벽해요! ${state.combo}연속 콤보!`
+            : '✅ 정확한 위치를 찾았어요!';
+          els.feedbackMsg.innerHTML = `공구가 <strong>(${fmtNum(state.targetX)}, ${fmtNum(state.targetY)})</strong>에 정확히 도착했습니다!`;
+          els.feedbackFormula.textContent = buildFormulaText();
+        } else {
+          sfx.wrong();
+          state.wrongGhost = { x: wx, y: wy };
+          els.feedbackBox.className = 'feedback-box show wrong';
+          els.feedbackTitle.textContent = '❌ 다른 지점을 클릭했어요!';
+
+          let tip = `선택한 위치는 (${fmtNum(wx)}, ${fmtNum(wy)})이고, 실제 도착 위치는 (${fmtNum(state.targetX)}, ${fmtNum(state.targetY)})예요.`;
+          if (!is90 && wx === cmdX && wy === cmdY) {
+            tip = '💡 <strong>G91 상대좌표</strong>인데 원점(0,0) 기준으로 클릭했어요! 현재 공구 위치에서부터 이동해야 합니다.';
+          } else if (is90 && wx === state.curX + cmdX && wy === state.curY + cmdY) {
+            tip = '💡 <strong>G90 절대좌표</strong>인데 현재 위치에서 더해버렸어요! 원점(0,0) 기준 좌표를 바로 찾으세요.';
+          }
+          els.feedbackMsg.innerHTML = tip;
+          els.feedbackFormula.textContent = buildFormulaText();
+        }
+
+        state.curX = state.targetX;
+        state.curY = state.targetY;
+        state.pathHistory.push({ x: state.targetX, y: state.targetY });
+        appendNcLine(state.qMode, cmdX, cmdY, isCorrect ? '✓ OK' : '(정답 위치)');
+        updateFooterCoords();
+        animateToolTo(state.targetX, state.targetY, () => {
+          if (isCorrect) spawnSparks(state.targetX, state.targetY, '#4ade80', 18);
+        });
+
+        els.hudScore.textContent = state.score;
+        els.hudCombo.textContent = state.combo > 0 ? `🔥 ${state.combo}` : '0';
+        els.hudAcc.textContent = `${Math.round((state.correctCount / state.qIndex) * 100)}%`;
+      }
+
+      /* =========================================
+         10. Result Modal
+      ========================================= */
+      function showResultModal() {
+        sfx.win();
+        const acc = Math.round((state.correctCount / TOTAL_QUESTIONS) * 100);
+        let rank = 'C', head = '좋은 시작이에요!', sub = '오답 노트를 확인하고 한 번 더 도전해 보세요.';
+        if (acc >= 90) {
+          rank = 'S'; head = '완벽한 CNC 좌표 마스터!'; sub = '절대좌표와 상대좌표를 실전 수준으로 마스터했어요!';
+        } else if (acc >= 80) {
+          rank = 'A'; head = '우수한 성적이에요!'; sub = '조금만 더 다듬으면 100점도 문제없어요!';
+        } else if (acc >= 60) {
+          rank = 'B'; head = '감각이 잡히고 있어요!'; sub = '헷갈렸던 부호나 기준점만 복습하면 완벽해질 거예요.';
+        }
+
+        els.resRank.textContent = rank;
+        els.resRank.className = `rank-circle rank-${rank}`;
+        els.resHeadline.textContent = head;
+        els.resSub.textContent = sub;
+        els.resScore.textContent = state.score;
+        els.resAcc.textContent = `${acc}%`;
+        els.resCombo.textContent = state.maxCombo;
+
+        // G90 / G91 breakdown bars
+        if (state.g90Total > 0) {
+          els.barG90Wrap.classList.remove('hidden');
+          const p90 = Math.round((state.g90Correct / state.g90Total) * 100);
+          els.barG90Text.textContent = `${state.g90Correct}/${state.g90Total} (${p90}%)`;
+          els.barG90Fill.style.width = `${p90}%`;
+        } else {
+          els.barG90Wrap.classList.add('hidden');
+        }
+
+        if (state.g91Total > 0) {
+          els.barG91Wrap.classList.remove('hidden');
+          const p91 = Math.round((state.g91Correct / state.g91Total) * 100);
+          els.barG91Text.textContent = `${state.g91Correct}/${state.g91Total} (${p91}%)`;
+          els.barG91Fill.style.width = `${p91}%`;
+        } else {
+          els.barG91Wrap.classList.add('hidden');
+        }
+
+        // Mistake log
+        if (state.mistakes.length === 0) {
+          els.mistakeSection.classList.add('hidden');
+        } else {
+          els.mistakeSection.classList.remove('hidden');
+          els.mistakeList.innerHTML = state.mistakes.map(m => `
+            <div class="mistake-item">
+              <div><strong>#${m.qNum} [${m.gMode}]</strong> ${m.from} → ${m.to}</div>
+              <div style="margin-top:3px; color:#cbd5e1;">
+                내 답: <code style="color:#f87171;">${m.userAns}</code> &nbsp;|&nbsp;
+                정답: <code style="color:#4ade80;">${m.correctAns}</code>
+              </div>
+              <div style="margin-top:3px; font-size:11.5px; color:#94a3b8;">${m.formula}</div>
+            </div>
+          `).join('');
+        }
+
+        els.resultModal.classList.add('open');
+      }
+
+      /* =========================================
+         11. Mode Switching & Event Listeners
+      ========================================= */
+      function setMode(newMode) {
+        stopDemo();
+        state.mode = newMode;
+        els.modeTabs.forEach(t => t.classList.toggle('active', t.dataset.mode === newMode));
+
+        if (newMode === 'sandbox') {
+          els.gameHud.classList.add('hidden');
+          els.gameView.classList.add('hidden');
+          els.sandboxView.classList.remove('hidden');
+          els.canvasTip.textContent = '도면의 격자점을 클릭하면 공구가 이동하며 G90·G91을 비교해줘요!';
+          resetSandbox();
+        } else {
+          els.gameHud.classList.remove('hidden');
+          els.sandboxView.classList.add('hidden');
+          els.gameView.classList.remove('hidden');
+          els.canvasTip.textContent = newMode === 'click'
+            ? 'G코드 명령을 읽고 공구가 도착할 격자점을 직접 클릭하세요!'
+            : '도면의 목표점(★)을 확인하고 오른쪽 컨트롤러에 좌표를 입력하세요!';
+          startGameRound();
+        }
+      }
+
+      function setDifficulty(newDiff) {
+        state.diff = newDiff;
+        els.diffBtns.forEach(b => b.classList.toggle('active', b.dataset.diff === newDiff));
+        if (state.mode === 'sandbox') {
+          resetSandbox();
+        } else {
+          startGameRound();
+        }
+      }
+
+      // Tabs & Difficulty
+      els.modeTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          sfx.click();
+          setMode(tab.dataset.mode);
+        });
+      });
+
+      els.diffBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          sfx.click();
+          setDifficulty(btn.dataset.diff);
+        });
+      });
+
+      // Header Actions
+      els.btnGuide.addEventListener('click', () => {
+        sfx.click();
+        els.guideModal.classList.add('open');
+      });
+
+      els.btnSound.addEventListener('click', () => {
+        state.soundOn = !state.soundOn;
+        els.btnSound.classList.toggle('active', state.soundOn);
+        els.btnSound.textContent = state.soundOn ? '🔊 효과음 ON' : '🔇 효과음 OFF';
+        if (state.soundOn) sfx.click();
+      });
+
+      // Modal Close Buttons
+      document.querySelectorAll('[data-close]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById(btn.dataset.close).classList.remove('open');
+        });
+      });
+      document.querySelectorAll('.modal-backdrop').forEach(bg => {
+        bg.addEventListener('click', e => {
+          if (e.target === bg) bg.classList.remove('open');
+        });
+      });
+
+      // Sandbox Buttons
+      els.btnSbReset.addEventListener('click', () => {
+        sfx.click();
+        resetSandbox();
+      });
+      els.btnSbDemo.addEventListener('click', () => {
+        sfx.click();
+        runSandboxDemo();
+      });
+
+      // Sign Toggle (+/-) Buttons for easy mobile negative input
+      document.querySelectorAll('.sign-toggle').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const inp = btn.dataset.axis === 'x' ? els.inputX : els.inputY;
+          if (inp.disabled) return;
+          const v = inp.value.trim();
+          if (v.startsWith('-')) inp.value = v.slice(1);
+          else inp.value = '-' + v;
+          inp.focus();
+        });
+      });
+
+      // Game Buttons
+      els.btnSubmit.addEventListener('click', submitInputAnswer);
+      els.btnNext.addEventListener('click', () => {
+        sfx.click();
+        nextQuestion();
+      });
+      els.btnClickNext.addEventListener('click', () => {
+        sfx.click();
+        nextQuestion();
+      });
+
+      els.btnHint.addEventListener('click', () => {
+        sfx.click();
+        state.usedHint = true;
+        els.btnHint.classList.add('hidden');
+      });
+
+      els.btnClickHint.addEventListener('click', () => {
+        sfx.click();
+        state.usedHint = true;
+        els.btnClickHint.classList.add('hidden');
+      });
+
+      els.btnClearLog.addEventListener('click', () => {
+        sfx.click();
+        resetNcLog();
+      });
+
+      // Result Modal Actions
+      els.btnRetry.addEventListener('click', () => {
+        els.resultModal.classList.remove('open');
+        startGameRound();
+      });
+
+      els.btnNextMode.addEventListener('click', () => {
+        els.resultModal.classList.remove('open');
+        const order = ['g90', 'g91', 'mixed', 'click'];
+        const nextIdx = (order.indexOf(state.mode) + 1) % order.length;
+        setMode(order[nextIdx]);
+      });
+
+      // Keyboard Enter Support
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        if (els.guideModal.classList.contains('open') || els.resultModal.classList.contains('open')) return;
+        if (state.mode === 'sandbox') return;
+
+        e.preventDefault();
+        if (state.mode === 'click') {
+          if (state.answered) nextQuestion();
+        } else {
+          if (!state.answered) submitInputAnswer();
+          else nextQuestion();
+        }
+      });
+
+      // Canvas Pointer Interactions (Mouse + Touch)
+      function onCanvasMove(clientX, clientY) {
+        state.hoverGrid = canvasToWorldSnapped(clientX, clientY);
+      }
+
+      function onCanvasTap(clientX, clientY) {
+        const pt = canvasToWorldSnapped(clientX, clientY);
+        if (state.mode === 'sandbox') {
+          stopDemo();
+          moveSandboxTo(pt.x, pt.y);
+        } else if (state.mode === 'click' && !state.answered) {
+          handleClickQuizSelection(pt.x, pt.y);
+        }
+      }
+
+      let lastTouchTime = 0;
+
+      canvas.addEventListener('mousemove', e => onCanvasMove(e.clientX, e.clientY));
+      canvas.addEventListener('mouseleave', () => { state.hoverGrid = null; });
+      canvas.addEventListener('click', e => {
+        if (Date.now() - lastTouchTime < 500) return;
+        onCanvasTap(e.clientX, e.clientY);
+      });
+
+      canvas.addEventListener('touchstart', e => {
+        if (e.touches.length > 0) {
+          const t = e.touches[0];
+          onCanvasMove(t.clientX, t.clientY);
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchmove', e => {
+        if (e.touches.length > 0) {
+          const t = e.touches[0];
+          onCanvasMove(t.clientX, t.clientY);
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchend', e => {
+        if (e.changedTouches.length > 0) {
+          lastTouchTime = Date.now();
+          const t = e.changedTouches[0];
+          onCanvasTap(t.clientX, t.clientY);
+          state.hoverGrid = null;
+        }
+      }, { passive: true });
+
+      /* =========================================
+         12. Initialize App
+      ========================================= */
+      setupCanvasDPI();
+      window.addEventListener('resize', setupCanvasDPI);
+      resetSandbox();
+      requestAnimationFrame(renderLoop);
+    })();
+  </script>
+</body>
+</html>
